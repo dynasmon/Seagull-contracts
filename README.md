@@ -270,6 +270,11 @@ auditor included, and nobody who verifies can sign. The exact bytes digested and
 signed are written beside each message. An `AuditQuery` reads the entries of
 the chains a caller may read, newest first, under `audit:read` on
 `RESOURCE_AUDIT`, and a `CheckpointQuery` the checkpoints to verify them with.
+A `VerificationQuery` asks the read plane to do that verification itself, with
+the audit writer's public key, from where the chain was pruned to its newest
+entry, one page at a time: a `Verification` reads INTACT while everything read
+so far follows, and BROKEN names the first sequence that does not and why, from
+a closed set.
 
 ## The agent policy
 

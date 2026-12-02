@@ -22,6 +22,138 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type Verification_Verdict int32
+
+const (
+	Verification_VERDICT_UNSPECIFIED Verification_Verdict = 0
+	Verification_VERDICT_INTACT      Verification_Verdict = 1
+	Verification_VERDICT_BROKEN      Verification_Verdict = 2
+)
+
+// Enum value maps for Verification_Verdict.
+var (
+	Verification_Verdict_name = map[int32]string{
+		0: "VERDICT_UNSPECIFIED",
+		1: "VERDICT_INTACT",
+		2: "VERDICT_BROKEN",
+	}
+	Verification_Verdict_value = map[string]int32{
+		"VERDICT_UNSPECIFIED": 0,
+		"VERDICT_INTACT":      1,
+		"VERDICT_BROKEN":      2,
+	}
+)
+
+func (x Verification_Verdict) Enum() *Verification_Verdict {
+	p := new(Verification_Verdict)
+	*p = x
+	return p
+}
+
+func (x Verification_Verdict) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Verification_Verdict) Descriptor() protoreflect.EnumDescriptor {
+	return file_seagull_audit_v1_query_proto_enumTypes[0].Descriptor()
+}
+
+func (Verification_Verdict) Type() protoreflect.EnumType {
+	return &file_seagull_audit_v1_query_proto_enumTypes[0]
+}
+
+func (x Verification_Verdict) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Verification_Verdict.Descriptor instead.
+func (Verification_Verdict) EnumDescriptor() ([]byte, []int) {
+	return file_seagull_audit_v1_query_proto_rawDescGZIP(), []int{5, 0}
+}
+
+// Why a chain does not verify. A closed set, because a review acts on each
+// one differently.
+type Verification_Break int32
+
+const (
+	Verification_BREAK_UNSPECIFIED Verification_Break = 0
+	// An entry's sequence does not follow the one before it, or the chain
+	// holds less than a checkpoint sealed.
+	Verification_BREAK_SEQUENCE_GAP Verification_Break = 1
+	// An entry does not name the digest of the entry before it.
+	Verification_BREAK_PREVIOUS_MISMATCH Verification_Break = 2
+	// An entry does not hold the digest of what it records.
+	Verification_BREAK_DIGEST_MISMATCH Verification_Break = 3
+	// Two different entries hold one sequence.
+	Verification_BREAK_CONFLICTING_ENTRIES Verification_Break = 4
+	// The chain was pruned and no checkpoint holds the digest it is verified
+	// from.
+	Verification_BREAK_ANCHOR_MISSING Verification_Break = 5
+	// A checkpoint names another key than the one verifying it, or its
+	// signature does not verify.
+	Verification_BREAK_CHECKPOINT_KEY       Verification_Break = 6
+	Verification_BREAK_CHECKPOINT_SIGNATURE Verification_Break = 7
+	// A checkpoint does not follow a checkpoint before it.
+	Verification_BREAK_CHECKPOINT_ORDER Verification_Break = 8
+	// A checkpoint sealed another digest than the entry at its sequence holds.
+	Verification_BREAK_CHECKPOINT_DIGEST Verification_Break = 9
+)
+
+// Enum value maps for Verification_Break.
+var (
+	Verification_Break_name = map[int32]string{
+		0: "BREAK_UNSPECIFIED",
+		1: "BREAK_SEQUENCE_GAP",
+		2: "BREAK_PREVIOUS_MISMATCH",
+		3: "BREAK_DIGEST_MISMATCH",
+		4: "BREAK_CONFLICTING_ENTRIES",
+		5: "BREAK_ANCHOR_MISSING",
+		6: "BREAK_CHECKPOINT_KEY",
+		7: "BREAK_CHECKPOINT_SIGNATURE",
+		8: "BREAK_CHECKPOINT_ORDER",
+		9: "BREAK_CHECKPOINT_DIGEST",
+	}
+	Verification_Break_value = map[string]int32{
+		"BREAK_UNSPECIFIED":          0,
+		"BREAK_SEQUENCE_GAP":         1,
+		"BREAK_PREVIOUS_MISMATCH":    2,
+		"BREAK_DIGEST_MISMATCH":      3,
+		"BREAK_CONFLICTING_ENTRIES":  4,
+		"BREAK_ANCHOR_MISSING":       5,
+		"BREAK_CHECKPOINT_KEY":       6,
+		"BREAK_CHECKPOINT_SIGNATURE": 7,
+		"BREAK_CHECKPOINT_ORDER":     8,
+		"BREAK_CHECKPOINT_DIGEST":    9,
+	}
+)
+
+func (x Verification_Break) Enum() *Verification_Break {
+	p := new(Verification_Break)
+	*p = x
+	return p
+}
+
+func (x Verification_Break) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Verification_Break) Descriptor() protoreflect.EnumDescriptor {
+	return file_seagull_audit_v1_query_proto_enumTypes[1].Descriptor()
+}
+
+func (Verification_Break) Type() protoreflect.EnumType {
+	return &file_seagull_audit_v1_query_proto_enumTypes[1]
+}
+
+func (x Verification_Break) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Verification_Break.Descriptor instead.
+func (Verification_Break) EnumDescriptor() ([]byte, []int) {
+	return file_seagull_audit_v1_query_proto_rawDescGZIP(), []int{5, 1}
+}
+
 // What a person asks of the audit trail: the entries of the chains of the
 // tenants they may read, and the chain of what belongs to no tenant for a grant
 // of the platform, newest first. The range bounds when the events occurred. An
@@ -298,6 +430,211 @@ func (x *CheckpointPage) GetNextCursor() string {
 	return ""
 }
 
+// Asks the read plane to verify one chain with the audit writer's public key,
+// from the entry its newest checkpoint was pruned through to its newest entry,
+// one page of entries at a time.
+type VerificationQuery struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The tenant, or empty for the chain of what belongs to no tenant.
+	Chain string `protobuf:"bytes,1,opt,name=chain,proto3" json:"chain,omitempty"`
+	// What one page reads at most: checkpoints while the verification follows
+	// them back from the newest to where the chain was pruned, then entries.
+	// Zero asks for the server's default. The server caps it either way.
+	Limit uint32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Empty starts at the chain's pruned end. Otherwise the `next_cursor` of the
+	// page before it, unchanged: it carries where the verification stands and is
+	// the server's own token.
+	Cursor        string `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerificationQuery) Reset() {
+	*x = VerificationQuery{}
+	mi := &file_seagull_audit_v1_query_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerificationQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerificationQuery) ProtoMessage() {}
+
+func (x *VerificationQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_seagull_audit_v1_query_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerificationQuery.ProtoReflect.Descriptor instead.
+func (*VerificationQuery) Descriptor() ([]byte, []int) {
+	return file_seagull_audit_v1_query_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *VerificationQuery) GetChain() string {
+	if x != nil {
+		return x.Chain
+	}
+	return ""
+}
+
+func (x *VerificationQuery) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *VerificationQuery) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+// What one page of a verification found. A verification first follows the
+// checkpoints back from the newest, each naming the one before it, to where
+// the chain was pruned, then reads the entries forward from there, each
+// checkpoint holding the digest of the entry at its sequence. A page that
+// reads INTACT says that everything read so far follows; the chain is verified
+// only once a page with an empty `next_cursor` reads INTACT. A BROKEN page ends
+// the verification and names the sequence that does not follow and why.
+type Verification struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The tenant, or empty for the chain of what belongs to no tenant.
+	Chain   string               `protobuf:"bytes,1,opt,name=chain,proto3" json:"chain,omitempty"`
+	Verdict Verification_Verdict `protobuf:"varint,2,opt,name=verdict,proto3,enum=seagull.audit.v1.Verification_Verdict" json:"verdict,omitempty"`
+	// The entries this page verified, the first and the last; both zero for a
+	// page that held none.
+	FirstSequence uint64 `protobuf:"varint,3,opt,name=first_sequence,json=firstSequence,proto3" json:"first_sequence,omitempty"`
+	LastSequence  uint64 `protobuf:"varint,4,opt,name=last_sequence,json=lastSequence,proto3" json:"last_sequence,omitempty"`
+	// The newest checkpoint's `pruned_through` when the verification started:
+	// the chain is verified after it.
+	PrunedThrough uint64 `protobuf:"varint,5,opt,name=pruned_through,json=prunedThrough,proto3" json:"pruned_through,omitempty"`
+	// The newest sequence a checkpoint verified so far seals. Entries after it
+	// on the last page are the chain's unsealed tail, which the audit writer
+	// seals at the end of the batch that chained them.
+	SealedThrough uint64 `protobuf:"varint,6,opt,name=sealed_through,json=sealedThrough,proto3" json:"sealed_through,omitempty"`
+	// SHA-256 of the Ed25519 public key the checkpoints were verified with.
+	KeyId []byte `protobuf:"bytes,7,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// When the verdict is BROKEN.
+	BrokenAt uint64             `protobuf:"varint,8,opt,name=broken_at,json=brokenAt,proto3" json:"broken_at,omitempty"`
+	Cause    Verification_Break `protobuf:"varint,9,opt,name=cause,proto3,enum=seagull.audit.v1.Verification_Break" json:"cause,omitempty"`
+	// Empty when the verification ended: at the chain's newest entry or at a
+	// break.
+	NextCursor    string `protobuf:"bytes,10,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Verification) Reset() {
+	*x = Verification{}
+	mi := &file_seagull_audit_v1_query_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Verification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Verification) ProtoMessage() {}
+
+func (x *Verification) ProtoReflect() protoreflect.Message {
+	mi := &file_seagull_audit_v1_query_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Verification.ProtoReflect.Descriptor instead.
+func (*Verification) Descriptor() ([]byte, []int) {
+	return file_seagull_audit_v1_query_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Verification) GetChain() string {
+	if x != nil {
+		return x.Chain
+	}
+	return ""
+}
+
+func (x *Verification) GetVerdict() Verification_Verdict {
+	if x != nil {
+		return x.Verdict
+	}
+	return Verification_VERDICT_UNSPECIFIED
+}
+
+func (x *Verification) GetFirstSequence() uint64 {
+	if x != nil {
+		return x.FirstSequence
+	}
+	return 0
+}
+
+func (x *Verification) GetLastSequence() uint64 {
+	if x != nil {
+		return x.LastSequence
+	}
+	return 0
+}
+
+func (x *Verification) GetPrunedThrough() uint64 {
+	if x != nil {
+		return x.PrunedThrough
+	}
+	return 0
+}
+
+func (x *Verification) GetSealedThrough() uint64 {
+	if x != nil {
+		return x.SealedThrough
+	}
+	return 0
+}
+
+func (x *Verification) GetKeyId() []byte {
+	if x != nil {
+		return x.KeyId
+	}
+	return nil
+}
+
+func (x *Verification) GetBrokenAt() uint64 {
+	if x != nil {
+		return x.BrokenAt
+	}
+	return 0
+}
+
+func (x *Verification) GetCause() Verification_Break {
+	if x != nil {
+		return x.Cause
+	}
+	return Verification_BREAK_UNSPECIFIED
+}
+
+func (x *Verification) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
 var File_seagull_audit_v1_query_proto protoreflect.FileDescriptor
 
 const file_seagull_audit_v1_query_proto_rawDesc = "" +
@@ -323,7 +660,39 @@ const file_seagull_audit_v1_query_proto_rawDesc = "" +
 	"\x0eCheckpointPage\x12>\n" +
 	"\vcheckpoints\x18\x01 \x03(\v2\x1c.seagull.audit.v1.CheckpointR\vcheckpoints\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
-	"nextCursorB\xcb\x01\n" +
+	"nextCursor\"W\n" +
+	"\x11VerificationQuery\x12\x14\n" +
+	"\x05chain\x18\x01 \x01(\tR\x05chain\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\rR\x05limit\x12\x16\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xfa\x05\n" +
+	"\fVerification\x12\x14\n" +
+	"\x05chain\x18\x01 \x01(\tR\x05chain\x12@\n" +
+	"\averdict\x18\x02 \x01(\x0e2&.seagull.audit.v1.Verification.VerdictR\averdict\x12%\n" +
+	"\x0efirst_sequence\x18\x03 \x01(\x04R\rfirstSequence\x12#\n" +
+	"\rlast_sequence\x18\x04 \x01(\x04R\flastSequence\x12%\n" +
+	"\x0epruned_through\x18\x05 \x01(\x04R\rprunedThrough\x12%\n" +
+	"\x0esealed_through\x18\x06 \x01(\x04R\rsealedThrough\x12\x15\n" +
+	"\x06key_id\x18\a \x01(\fR\x05keyId\x12\x1b\n" +
+	"\tbroken_at\x18\b \x01(\x04R\bbrokenAt\x12:\n" +
+	"\x05cause\x18\t \x01(\x0e2$.seagull.audit.v1.Verification.BreakR\x05cause\x12\x1f\n" +
+	"\vnext_cursor\x18\n" +
+	" \x01(\tR\n" +
+	"nextCursor\"J\n" +
+	"\aVerdict\x12\x17\n" +
+	"\x13VERDICT_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x0eVERDICT_INTACT\x10\x01\x12\x12\n" +
+	"\x0eVERDICT_BROKEN\x10\x02\"\x9a\x02\n" +
+	"\x05Break\x12\x15\n" +
+	"\x11BREAK_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12BREAK_SEQUENCE_GAP\x10\x01\x12\x1b\n" +
+	"\x17BREAK_PREVIOUS_MISMATCH\x10\x02\x12\x19\n" +
+	"\x15BREAK_DIGEST_MISMATCH\x10\x03\x12\x1d\n" +
+	"\x19BREAK_CONFLICTING_ENTRIES\x10\x04\x12\x18\n" +
+	"\x14BREAK_ANCHOR_MISSING\x10\x05\x12\x18\n" +
+	"\x14BREAK_CHECKPOINT_KEY\x10\x06\x12\x1e\n" +
+	"\x1aBREAK_CHECKPOINT_SIGNATURE\x10\a\x12\x1a\n" +
+	"\x16BREAK_CHECKPOINT_ORDER\x10\b\x12\x1b\n" +
+	"\x17BREAK_CHECKPOINT_DIGEST\x10\tB\xcb\x01\n" +
 	"\x14com.seagull.audit.v1B\n" +
 	"QueryProtoP\x01ZEgithub.com/dynasmon/Seagull-contracts/gen/go/seagull/audit/v1;auditv1\xa2\x02\x03SAX\xaa\x02\x10Seagull.Audit.V1\xca\x02\x10Seagull\\Audit\\V1\xe2\x02\x1cSeagull\\Audit\\V1\\GPBMetadata\xea\x02\x12Seagull::Audit::V1b\x06proto3"
 
@@ -339,27 +708,34 @@ func file_seagull_audit_v1_query_proto_rawDescGZIP() []byte {
 	return file_seagull_audit_v1_query_proto_rawDescData
 }
 
-var file_seagull_audit_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_seagull_audit_v1_query_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_seagull_audit_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_seagull_audit_v1_query_proto_goTypes = []any{
-	(*AuditQuery)(nil),      // 0: seagull.audit.v1.AuditQuery
-	(*AuditPage)(nil),       // 1: seagull.audit.v1.AuditPage
-	(*CheckpointQuery)(nil), // 2: seagull.audit.v1.CheckpointQuery
-	(*CheckpointPage)(nil),  // 3: seagull.audit.v1.CheckpointPage
-	(*v1.TimeRange)(nil),    // 4: seagull.hunt.v1.TimeRange
-	(Event_Action)(0),       // 5: seagull.audit.v1.Event.Action
-	(*Entry)(nil),           // 6: seagull.audit.v1.Entry
-	(*Checkpoint)(nil),      // 7: seagull.audit.v1.Checkpoint
+	(Verification_Verdict)(0), // 0: seagull.audit.v1.Verification.Verdict
+	(Verification_Break)(0),   // 1: seagull.audit.v1.Verification.Break
+	(*AuditQuery)(nil),        // 2: seagull.audit.v1.AuditQuery
+	(*AuditPage)(nil),         // 3: seagull.audit.v1.AuditPage
+	(*CheckpointQuery)(nil),   // 4: seagull.audit.v1.CheckpointQuery
+	(*CheckpointPage)(nil),    // 5: seagull.audit.v1.CheckpointPage
+	(*VerificationQuery)(nil), // 6: seagull.audit.v1.VerificationQuery
+	(*Verification)(nil),      // 7: seagull.audit.v1.Verification
+	(*v1.TimeRange)(nil),      // 8: seagull.hunt.v1.TimeRange
+	(Event_Action)(0),         // 9: seagull.audit.v1.Event.Action
+	(*Entry)(nil),             // 10: seagull.audit.v1.Entry
+	(*Checkpoint)(nil),        // 11: seagull.audit.v1.Checkpoint
 }
 var file_seagull_audit_v1_query_proto_depIdxs = []int32{
-	4, // 0: seagull.audit.v1.AuditQuery.range:type_name -> seagull.hunt.v1.TimeRange
-	5, // 1: seagull.audit.v1.AuditQuery.actions:type_name -> seagull.audit.v1.Event.Action
-	6, // 2: seagull.audit.v1.AuditPage.entries:type_name -> seagull.audit.v1.Entry
-	7, // 3: seagull.audit.v1.CheckpointPage.checkpoints:type_name -> seagull.audit.v1.Checkpoint
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	8,  // 0: seagull.audit.v1.AuditQuery.range:type_name -> seagull.hunt.v1.TimeRange
+	9,  // 1: seagull.audit.v1.AuditQuery.actions:type_name -> seagull.audit.v1.Event.Action
+	10, // 2: seagull.audit.v1.AuditPage.entries:type_name -> seagull.audit.v1.Entry
+	11, // 3: seagull.audit.v1.CheckpointPage.checkpoints:type_name -> seagull.audit.v1.Checkpoint
+	0,  // 4: seagull.audit.v1.Verification.verdict:type_name -> seagull.audit.v1.Verification.Verdict
+	1,  // 5: seagull.audit.v1.Verification.cause:type_name -> seagull.audit.v1.Verification.Break
+	6,  // [6:6] is the sub-list for method output_type
+	6,  // [6:6] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_seagull_audit_v1_query_proto_init() }
@@ -373,13 +749,14 @@ func file_seagull_audit_v1_query_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_seagull_audit_v1_query_proto_rawDesc), len(file_seagull_audit_v1_query_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   4,
+			NumEnums:      2,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_seagull_audit_v1_query_proto_goTypes,
 		DependencyIndexes: file_seagull_audit_v1_query_proto_depIdxs,
+		EnumInfos:         file_seagull_audit_v1_query_proto_enumTypes,
 		MessageInfos:      file_seagull_audit_v1_query_proto_msgTypes,
 	}.Build()
 	File_seagull_audit_v1_query_proto = out.File

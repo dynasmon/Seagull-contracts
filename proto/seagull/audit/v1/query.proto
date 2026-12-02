@@ -55,3 +55,100 @@ message CheckpointPage {
   repeated Checkpoint checkpoints = 1;
   string next_cursor = 2;
 }
+
+// Asks the read plane to verify one chain with the audit writer's public key,
+// from the entry its newest checkpoint was pruned through to its newest entry,
+// one page of entries at a time.
+message VerificationQuery {
+  // The tenant, or empty for the chain of what belongs to no tenant.
+  string chain = 1;
+
+  // What one page reads at most: checkpoints while the verification follows
+  // them back from the newest to where the chain was pruned, then entries.
+  // Zero asks for the server's default. The server caps it either way.
+  uint32 limit = 2;
+
+  // Empty starts at the chain's pruned end. Otherwise the `next_cursor` of the
+  // page before it, unchanged: it carries where the verification stands and is
+  // the server's own token.
+  string cursor = 3;
+}
+
+// What one page of a verification found. A verification first follows the
+// checkpoints back from the newest, each naming the one before it, to where
+// the chain was pruned, then reads the entries forward from there, each
+// checkpoint holding the digest of the entry at its sequence. A page that
+// reads INTACT says that everything read so far follows; the chain is verified
+// only once a page with an empty `next_cursor` reads INTACT. A BROKEN page ends
+// the verification and names the sequence that does not follow and why.
+message Verification {
+  enum Verdict {
+    VERDICT_UNSPECIFIED = 0;
+    VERDICT_INTACT = 1;
+    VERDICT_BROKEN = 2;
+  }
+
+  // Why a chain does not verify. A closed set, because a review acts on each
+  // one differently.
+  enum Break {
+    BREAK_UNSPECIFIED = 0;
+
+    // An entry's sequence does not follow the one before it, or the chain
+    // holds less than a checkpoint sealed.
+    BREAK_SEQUENCE_GAP = 1;
+
+    // An entry does not name the digest of the entry before it.
+    BREAK_PREVIOUS_MISMATCH = 2;
+
+    // An entry does not hold the digest of what it records.
+    BREAK_DIGEST_MISMATCH = 3;
+
+    // Two different entries hold one sequence.
+    BREAK_CONFLICTING_ENTRIES = 4;
+
+    // The chain was pruned and no checkpoint holds the digest it is verified
+    // from.
+    BREAK_ANCHOR_MISSING = 5;
+
+    // A checkpoint names another key than the one verifying it, or its
+    // signature does not verify.
+    BREAK_CHECKPOINT_KEY = 6;
+    BREAK_CHECKPOINT_SIGNATURE = 7;
+
+    // A checkpoint does not follow a checkpoint before it.
+    BREAK_CHECKPOINT_ORDER = 8;
+
+    // A checkpoint sealed another digest than the entry at its sequence holds.
+    BREAK_CHECKPOINT_DIGEST = 9;
+  }
+
+  // The tenant, or empty for the chain of what belongs to no tenant.
+  string chain = 1;
+
+  Verdict verdict = 2;
+
+  // The entries this page verified, the first and the last; both zero for a
+  // page that held none.
+  uint64 first_sequence = 3;
+  uint64 last_sequence = 4;
+
+  // The newest checkpoint's `pruned_through` when the verification started:
+  // the chain is verified after it.
+  uint64 pruned_through = 5;
+
+  // The newest sequence a checkpoint verified so far seals. Entries after it
+  // on the last page are the chain's unsealed tail, which the audit writer
+  // seals at the end of the batch that chained them.
+  uint64 sealed_through = 6;
+
+  // SHA-256 of the Ed25519 public key the checkpoints were verified with.
+  bytes key_id = 7;
+
+  // When the verdict is BROKEN.
+  uint64 broken_at = 8;
+  Break cause = 9;
+
+  // Empty when the verification ended: at the chain's newest entry or at a
+  // break.
+  string next_cursor = 10;
+}
