@@ -182,6 +182,27 @@ past the tolerance. It names the certificate in force, as `Admission` does, and
 never the one presented, and it decides nothing by itself: what the refusals of
 one agent amount to is a `Finding`.
 
+## The enrollment token
+
+An installation with no certificate enrolls itself with an `EnrollmentToken`, so
+installing an agent takes a package, the platform's address and a token, and no
+operator handles a signing request per host. An operator mints one under
+`agents:write` in a tenant they hold, and it names either one agent already
+registered there — its first certificate, or a new key and certificate for a
+machine whose certificate expired or whose key is gone, used once — or a prefix
+under which the platform registers every installation that enrolls with it, up
+to a number of uses, as the prefix and a digest of the installation's public
+key. The installation never names itself or its tenant. A token always expires,
+can be revoked, is shown once as `MintedEnrollmentToken.secret` and kept only as
+a digest, and is named everywhere else by its identifier.
+
+An `EnrollmentRequest` carries the token and a signing request drawn with the
+installation's own key, over a connection that authenticated the platform and
+asks for no certificate, and is answered with an `IssuedCertificate` like any
+issuance. A token and a key are one enrollment: an answer lost on its way is
+answered again to the same key, and another key is refused once the token is
+used up, so two installations racing on one token enroll exactly one.
+
 ## The agent status
 
 A `Status` is what one agent says of itself at one moment: whether it and each
