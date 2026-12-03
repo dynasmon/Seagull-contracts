@@ -64,6 +64,17 @@ message Event {
 
     // A question asked of the read plane, as `question` describes it.
     ACTION_QUESTION_ASKED = 19;
+
+    // An enrollment token minted or revoked, the target naming it by its
+    // identifier and never by its secret.
+    ACTION_ENROLLMENT_TOKEN_MINTED = 20;
+    ACTION_ENROLLMENT_TOKEN_REVOKED = 21;
+
+    // An installation enrolled itself with a token: the actor and the target
+    // are the agent it became, and `change.after` names the token by its
+    // identifier. Refused, with a token the platform holds and a key it could
+    // read, it is recorded with the outcome DENIED and the refusal's code.
+    ACTION_AGENT_ENROLLED = 22;
   }
 
   enum Outcome {
