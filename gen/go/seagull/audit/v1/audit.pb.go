@@ -64,6 +64,15 @@ const (
 	Event_ACTION_DISPOSITION_WITHDRAWN Event_Action = 18
 	// A question asked of the read plane, as `question` describes it.
 	Event_ACTION_QUESTION_ASKED Event_Action = 19
+	// An enrollment token minted or revoked, the target naming it by its
+	// identifier and never by its secret.
+	Event_ACTION_ENROLLMENT_TOKEN_MINTED  Event_Action = 20
+	Event_ACTION_ENROLLMENT_TOKEN_REVOKED Event_Action = 21
+	// An installation enrolled itself with a token: the actor and the target
+	// are the agent it became, and `change.after` names the token by its
+	// identifier. Refused, with a token the platform holds and a key it could
+	// read, it is recorded with the outcome DENIED and the refusal's code.
+	Event_ACTION_AGENT_ENROLLED Event_Action = 22
 )
 
 // Enum value maps for Event_Action.
@@ -89,28 +98,34 @@ var (
 		17: "ACTION_DISPOSITION_RECORDED",
 		18: "ACTION_DISPOSITION_WITHDRAWN",
 		19: "ACTION_QUESTION_ASKED",
+		20: "ACTION_ENROLLMENT_TOKEN_MINTED",
+		21: "ACTION_ENROLLMENT_TOKEN_REVOKED",
+		22: "ACTION_AGENT_ENROLLED",
 	}
 	Event_Action_value = map[string]int32{
-		"ACTION_UNSPECIFIED":            0,
-		"ACTION_SESSION_OPENED":         1,
-		"ACTION_SESSION_REFUSED":        2,
-		"ACTION_SESSION_REVOKED":        3,
-		"ACTION_PERMISSION_DENIED":      4,
-		"ACTION_ACCESS_POLICY_LOADED":   5,
-		"ACTION_RULESET_PUBLISHED":      6,
-		"ACTION_RULESET_ACTIVATED":      7,
-		"ACTION_ALERT_MOVED":            8,
-		"ACTION_INCIDENT_MOVED":         9,
-		"ACTION_AGENT_REGISTERED":       10,
-		"ACTION_AGENT_BOUND":            11,
-		"ACTION_AGENT_MOVED":            12,
-		"ACTION_AGENT_RENEWED":          13,
-		"ACTION_AGENT_POLICY_PUBLISHED": 14,
-		"ACTION_RELEASE_PUBLISHED":      15,
-		"ACTION_ROLLOUT_CHANGED":        16,
-		"ACTION_DISPOSITION_RECORDED":   17,
-		"ACTION_DISPOSITION_WITHDRAWN":  18,
-		"ACTION_QUESTION_ASKED":         19,
+		"ACTION_UNSPECIFIED":              0,
+		"ACTION_SESSION_OPENED":           1,
+		"ACTION_SESSION_REFUSED":          2,
+		"ACTION_SESSION_REVOKED":          3,
+		"ACTION_PERMISSION_DENIED":        4,
+		"ACTION_ACCESS_POLICY_LOADED":     5,
+		"ACTION_RULESET_PUBLISHED":        6,
+		"ACTION_RULESET_ACTIVATED":        7,
+		"ACTION_ALERT_MOVED":              8,
+		"ACTION_INCIDENT_MOVED":           9,
+		"ACTION_AGENT_REGISTERED":         10,
+		"ACTION_AGENT_BOUND":              11,
+		"ACTION_AGENT_MOVED":              12,
+		"ACTION_AGENT_RENEWED":            13,
+		"ACTION_AGENT_POLICY_PUBLISHED":   14,
+		"ACTION_RELEASE_PUBLISHED":        15,
+		"ACTION_ROLLOUT_CHANGED":          16,
+		"ACTION_DISPOSITION_RECORDED":     17,
+		"ACTION_DISPOSITION_WITHDRAWN":    18,
+		"ACTION_QUESTION_ASKED":           19,
+		"ACTION_ENROLLMENT_TOKEN_MINTED":  20,
+		"ACTION_ENROLLMENT_TOKEN_REVOKED": 21,
+		"ACTION_AGENT_ENROLLED":           22,
 	}
 )
 
@@ -925,7 +940,7 @@ var File_seagull_audit_v1_audit_proto protoreflect.FileDescriptor
 
 const file_seagull_audit_v1_audit_proto_rawDesc = "" +
 	"\n" +
-	"\x1cseagull/audit/v1/audit.proto\x12\x10seagull.audit.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fseagull/control/v1/access.proto\x1a\x1aseagull/hunt/v1/hunt.proto\"\x9a\x0e\n" +
+	"\x1cseagull/audit/v1/audit.proto\x12\x10seagull.audit.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fseagull/control/v1/access.proto\x1a\x1aseagull/hunt/v1/hunt.proto\"\xfe\x0e\n" +
 	"\x05Event\x12%\n" +
 	"\x0eschema_version\x18\x01 \x01(\rR\rschemaVersion\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x12\x1b\n" +
@@ -966,7 +981,7 @@ const file_seagull_audit_v1_audit_proto_rawDesc = "" +
 	"\x05after\x18\x02 \x01(\tR\x05after\x1aV\n" +
 	"\bQuestion\x12\x18\n" +
 	"\adataset\x18\x01 \x01(\tR\adataset\x120\n" +
-	"\x05range\x18\x02 \x01(\v2\x1a.seagull.hunt.v1.TimeRangeR\x05range\"\xc3\x04\n" +
+	"\x05range\x18\x02 \x01(\v2\x1a.seagull.hunt.v1.TimeRangeR\x05range\"\xa7\x05\n" +
 	"\x06Action\x12\x16\n" +
 	"\x12ACTION_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15ACTION_SESSION_OPENED\x10\x01\x12\x1a\n" +
@@ -988,7 +1003,10 @@ const file_seagull_audit_v1_audit_proto_rawDesc = "" +
 	"\x16ACTION_ROLLOUT_CHANGED\x10\x10\x12\x1f\n" +
 	"\x1bACTION_DISPOSITION_RECORDED\x10\x11\x12 \n" +
 	"\x1cACTION_DISPOSITION_WITHDRAWN\x10\x12\x12\x19\n" +
-	"\x15ACTION_QUESTION_ASKED\x10\x13\"a\n" +
+	"\x15ACTION_QUESTION_ASKED\x10\x13\x12\"\n" +
+	"\x1eACTION_ENROLLMENT_TOKEN_MINTED\x10\x14\x12#\n" +
+	"\x1fACTION_ENROLLMENT_TOKEN_REVOKED\x10\x15\x12\x19\n" +
+	"\x15ACTION_AGENT_ENROLLED\x10\x16\"a\n" +
 	"\aOutcome\x12\x17\n" +
 	"\x13OUTCOME_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11OUTCOME_SUCCEEDED\x10\x01\x12\x12\n" +

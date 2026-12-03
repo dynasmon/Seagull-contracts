@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package seagull.agent.v1;
+
+import "google/protobuf/timestamp.proto";
+import "seagull/agent/v1/agent.proto";
+
+// Asking the platform for a token an installation enrolls itself with: a
+// credential that lets a machine with no certificate ask for its first one, or
+// for a new one when the certificate it held is gone or expired, without an
+// operator handling its signing request.
+//
+// What the installation becomes is the token's to say and never the
+// installation's: a token names one agent already registered, or a prefix the
+// platform names each installation under, in the tenant the token was minted
+// in.
+message EnrollmentTokenRequest {
+  // The tenant the agents it enrolls belong to, one the caller holds.
+  string tenant_id = 1;
+
+  // Exactly one of them.
+  oneof scope {
+    // An agent registered in the tenant and neither revoked nor
+    // decommissioned. The installation becomes that agent: its first
+    // certificate when it is pending, a new key and certificate when it is
+    // not, which is how a machine whose certificate expired or whose key is
+    // gone comes back. Such a token is used once.
+    string agent_id = 2;
+
+    // The platform registers each installation that enrolls with the token as
+    // `<name_prefix>-<24 lowercase hexadecimal digits>`, the digits the first
+    // 12 bytes of the SHA-256 of the public key the installation asked with, in
+    // its DER SubjectPublicKeyInfo. One key is always one name, so asking again
+    // with it is answered as the same agent, and two tenants cannot make one
+    // name in practice. At most 32 bytes, an agent identifier's characters,
+    // starting with a letter or a digit.
+    string name_prefix = 3;
+  }
+
+  // When it stops enrolling anything: after the request is decided, and at most
+  // as far ahead as the platform allows.
+  google.protobuf.Timestamp expires_at = 4;
+
+  // How many installations it may enroll. Zero is one. More than one only with
+  // `name_prefix`.
+  uint32 uses = 5;
+
+  // Why it was minted, at most 512 bytes.
+  string note = 6;
+}
+
+// A token as the platform keeps it: everything but the token itself, which the
+// platform holds only as a digest and shows once, when it is minted.
+message EnrollmentToken {
+  // Assigned by the platform. What lists, revokes and audits a token: the
+  // secret is never named again.
+  string token_id = 1;
+
+  // Always 1. A reader refuses a record written to a schema it does not read.
+  uint32 schema_version = 2;
+
+  string tenant_id = 3;
+  oneof scope {
+    string agent_id = 4;
+    string name_prefix = 5;
+  }
+
+  uint32 uses = 6;
+
+  // How many installations it enrolled. An installation asking again with the
+  // key it was enrolled with is not counted again.
+  uint32 used = 7;
+
+  string note = 8;
+  string minted_by = 9;
+  google.protobuf.Timestamp minted_at = 10;
+  google.protobuf.Timestamp expires_at = 11;
+
+  // Set once it was revoked, after which it enrolls nothing, an installation
+  // asking again with its key included.
+  string revoked_by = 12;
+  google.protobuf.Timestamp revoked_at = 13;
+}
+
+// The answer to minting a token, the one time its secret is shown. The secret
+// goes to the installation as the platform's address and its trust anchors do,
+// out of band, and is never logged, counted or audited by its value.
+message MintedEnrollmentToken {
+  EnrollmentToken token = 1;
+
+  // `sgt1_` and 43 characters of unpadded base64url, 256 random bits.
+  string secret = 2;
+}
+
+// Revoking a token before it expires or is used up.
+message EnrollmentTokenRevocation {
+  // Why, at most 512 bytes.
+  string note = 1;
+}
+
+message EnrollmentTokenQuery {
+  // Empty asks for every tenant the caller holds.
+  repeated string tenant_ids = 1;
+
+  // Tokens that expired, were used up or were revoked are left out unless
+  // asked for.
+  bool lapsed = 2;
+
+  // Zero asks for the server's default. The server caps it either way.
+  uint32 limit = 3;
+
+  // Empty asks for the first page. Otherwise the `next_cursor` of the page
+  // before it, unchanged.
+  string cursor = 4;
+}
+
+// Newest first. An empty `next_cursor` means there is nothing further.
+message EnrollmentTokenPage {
+  repeated EnrollmentToken tokens = 1;
+  string next_cursor = 2;
+}
+
+// An installation enrolling itself, over a connection that authenticated the
+// platform to it and carries no certificate of its own. The answer is an
+// `IssuedCertificate`, whose identity says which agent it became.
+//
+// One token and one key are one enrollment: asking again with both, after an
+// answer that never arrived, is answered with the certificate the first
+// request was issued, for as long as the token has not expired or been revoked
+// and that certificate is still the agent's. Another key is refused once the
+// token is used up.
+message EnrollmentRequest {
+  // The secret, as `MintedEnrollmentToken` showed it.
+  string token = 1;
+
+  // PEM-encoded PKCS#10 drawn with a key generated by the installation. Its
+  // common name is empty or the agent the token makes this installation; any
+  // other is refused, never signed under a corrected name.
+  bytes csr_pem = 2;
+
+  // What the installation says it is, recorded on the agent the token
+  // registers and on nothing else, as an operator's registration records it.
+  Platform platform = 3;
+  string agent_version = 4;
+}
